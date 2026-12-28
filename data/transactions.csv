@@ -1,0 +1,21 @@
+txn_id,account_id,amount,currency,txn_date,status,country,client_name,merchant,category
+T1,A1,120.50,usd,2026-12-01,POSTED,US,Zephyra Software,Cloudhop Airlines,Travel
+T2,A2,-40.00,USD,2026-12-01,POSTED,US,Zephyra Software,Deskwell Supplies,Office
+T3,A1,15000.00,eur,2026-12-02,POSTED,DE,Zephyra Software,Rhine Conference Hotel,Hotels
+T4,A3,75.25,INR,2026-12-02,REVERSED,IN,Quillmark Devices,Chai Corner,Meals
+T5,A4,22000.00,USD,2026-12-03,PENDING,,Tarnwood Systems,Stackyard Cloud,Software
+T6,A2,9.99,gbp,2026-12-03,POSTED,GB,Zephyra Software,Tiffin Box Cafe,Meals
+T7,A5,49.99,USD,2026-12-04,POSTED,US,Zephyra Software,Notely App,Software
+T8,A3,1899.00,INR,2026-12-04,POSTED,IN,Quillmark Devices,Chai Corner,Meals
+T9,A5,-49.99,USD,2026-12-05,POSTED,US,Zephyra Software,Notely App,Software
+T10,A6,310.40,eur,2026-12-05,POSTED,FR,Quillmark Devices,Hotel Lumiere,Hotels
+T11,A1,560.00,USD,2026-12-05,REVERSED,US,Zephyra Software,Cloudhop Airlines,Travel
+T12,A7,9999.99,USD,2026-12-06,POSTED,US,Tarnwood Systems,Stackyard Cloud,Software
+T13,A2,18.75,GBP,2026-12-06,PENDING,,Zephyra Software,Deskwell Supplies,Office
+T14,A6,10000.00,EUR,2026-12-06,POSTED,DE,Quillmark Devices,Rhine Conference Hotel,Hotels
+T15,A7,-120.00,USD,2026-12-07,POSTED,US,Tarnwood Systems,Cloudhop Airlines,Travel
+T16,A3,640.00,inr,2026-12-07,POSTED,IN,Quillmark Devices,Metro Cabs,Travel
+T17,A4,75.00,USD,2026-12-07,REVERSED,US,Tarnwood Systems,Deskwell Supplies,Office
+T18,A5,230.10,USD,2026-12-08,POSTED,,Zephyra Software,Cloudhop Airlines,Travel
+T19,A8,4.50,GBP,2026-12-08,PENDING,GB,Tarnwood Systems,Quickcart Online,Office
+T20,A8,87.30,USD,2026-12-08,POSTED,US,Tarnwood Systems,Tiffin Box Cafe,Meals
