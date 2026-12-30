@@ -17,13 +17,15 @@ flowchart TB
     router -->|data| agent["LangGraph agent"]
     router --> llm["LLM path<br/>main model, then fallback"]
     agent --> llm
-    agent --> tools["Tools<br/>search, validate, preview, export"]
+    agent --> client["MCP client<br/>tools_client.py"]
+    client -->|"Mac: MCP over stdio<br/>hosted: direct call"| tools["Tools<br/>search, validate, preview, export"]
     tools --> guard["SQLGlot validator<br/>no LLM"]
     guard --> engine["PySpark on a Mac<br/>DuckDB when hosted"]
     engine --> csv[("transactions.csv")]
     tools --> db[("PostgreSQL + pgvector<br/>specs")]
     agent --> db2[("PostgreSQL<br/>rule cache, checkpoints")]
     api --> db3[("PostgreSQL<br/>audit, daily usage")]
+    specs["data/specs/*.md"] -.->|"ingest, run by hand:<br/>chunk and embed"| db
 ```
 
 The three PostgreSQL boxes are one database.
@@ -90,7 +92,7 @@ An approved rule can be reused without calling a model to write it. All of these
 - The embeddings are similar enough (`CACHE_LIMIT`).
 - The request has no relative date such as "last week".
 
-A reused rule still needs approval. Loading new specs empties the cache. With `CACHE_SAVE=1`, approved rules are saved and a rejected reused rule is removed. The hosted demo only reads the cache.
+A reused rule still needs approval. Loading new specs empties the cache. With `CACHE_SAVE=1`, an approved rule is saved if the main model wrote it for the first data request of a chat, and a rejected reused rule is removed. The hosted demo only reads the cache.
 
 ## Mac and hosted
 
@@ -175,7 +177,7 @@ The models, the tool process and the database are replaced in the API tests, so 
 
 ## Limits
 
-- No logins. Past chats are kept in the visitor's browser.
+- No logins. The list of past chats is kept in the visitor's browser. The server also stores requests and rules, in checkpoints and audit rows.
 - One API process, built for a small demo.
 - Later messages in a chat do not use the cache.
 - Rules read one table. No joins.
