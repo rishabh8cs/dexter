@@ -153,11 +153,35 @@ function Saved() {
   );
 }
 
+// Past chats stay in this browser. The site has no logins, so the server cannot know whose they are.
+const CHATS = "dexter-chats", OPEN = "dexter-open", KEEP = 10;
+
+function loadChats() {
+  try {
+    const chats = JSON.parse(localStorage.getItem(CHATS));
+    return Array.isArray(chats) ? chats.filter((c) => c?.turns?.length) : [];
+  } catch { return []; }                               // storage is blocked or damaged
+}
+
+function loadOpen() {
+  try { return localStorage.getItem(OPEN); } catch { return null; }
+}
+
+function keep(name, value) {
+  try {
+    if (value) localStorage.setItem(name, value);
+    else localStorage.removeItem(name);
+  } catch { /* blocked or full: the page works, history does not */ }
+}
+
 export default function App() {
   const server = useServer();
   const [text, setText] = useState("");
-  const [turns, setTurns] = useState([]);
-  const [threadId, setThreadId] = useState(null);
+  const [chats, setChats] = useState(loadChats);
+  const [openId, setOpenId] = useState(loadOpen);
+  const chat = chats.find((c) => c.id === openId);
+  const turns = chat?.turns ?? [];
+  const threadId = chat?.thread ?? null;
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
@@ -168,7 +192,16 @@ export default function App() {
   useEffect(() => {                                   // jump to a new request or answer, not after a failure
     if (pending || turns.length > seen.current) latest.current?.scrollIntoView({ block: "start" });
     seen.current = turns.length;
-  }, [turns.length, pending]);
+  }, [openId, turns.length, pending]);
+
+  useEffect(() => { keep(CHATS, chats.length ? JSON.stringify(chats) : null); }, [chats]);
+  useEffect(() => { keep(OPEN, openId); }, [openId]);
+
+  useEffect(() => {                                   // another tab saved, so do not overwrite its chats
+    const sync = (e) => { if (e.key === CHATS || e.key === null) setChats(loadChats()); };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
 
   useEffect(() => {
     if (error) alert.current?.scrollIntoView({ block: "nearest" });
@@ -193,8 +226,13 @@ export default function App() {
       setPending(message);
       try {
         const r = await post("/api/chat", { message, thread_id: threadId, history });
-        setThreadId(r.thread_id);
-        setTurns((t) => [...t, { ask: message, ...r }]);
+        const id = chat?.id ?? Date.now().toString(36);
+        setChats((list) => {                            // the chat just used goes to the top
+          const old = list.find((c) => c.id === id);
+          const next = { id, thread: r.thread_id, turns: [...(old?.turns ?? []), { ask: message, ...r }] };
+          return [next, ...list.filter((c) => c.id !== id)].slice(0, KEEP);
+        });
+        setOpenId(id);
         setText("");
       } finally {
         setPending("");
@@ -206,14 +244,21 @@ export default function App() {
 
   const decide = (approved) => run(async () => {
     const r = await post("/api/decision", { thread_id: threadId, rule_id: turns[rule].rule.id, approved });
-    setTurns((t) => t.map((x, i) => (i === rule ? { ...x, ...r } : x)));
+    setChats((list) => list.map((c) => (c.id !== chat.id ? c
+      : { ...c, turns: c.turns.map((x, i) => (i === rule ? { ...x, ...r } : x)) })));
   });
 
-  const restart = () => {
-    setTurns([]);
-    setThreadId(null);
+  const show = (id) => {
+    seen.current = 0;                                   // so the page jumps to the end of that chat
+    setOpenId(id);
     setText("");
     setError("");
+  };
+
+  const forget = () => {
+    if (!window.confirm("Delete all past chats from this browser?")) return;
+    setChats([]);
+    show(null);
   };
 
   const started = turns.length > 0 || pending;
@@ -295,7 +340,7 @@ export default function App() {
           <p className="small">Do not type private or personal data. Messages are sent to AI services.</p>
           {error && <p role="alert" ref={alert}>{error.replace(/\.$/, "")}. Try again.</p>}
           {started ? (
-            <button type="button" className="link" disabled={busy} onClick={restart}>Start a new chat</button>
+            <button type="button" className="link" disabled={busy} onClick={() => show(null)}>Start a new chat</button>
           ) : (
             <ul className="examples">
               {EXAMPLES.map((x) => (
@@ -304,6 +349,20 @@ export default function App() {
             </ul>
           )}
         </form>
+        {chats.length > 0 && (
+          <section className="past" aria-label="Past chats">
+            <h2>Past chats</h2>
+            <ul>
+              {chats.map((c) => (
+                <li key={c.id}>
+                  <button type="button" className="link" disabled={busy} aria-current={c.id === openId ? "true" : undefined}
+                          onClick={() => show(c.id)}>{c.turns[0].ask}</button>
+                </li>
+              ))}
+            </ul>
+            <p className="small">This list is saved in this browser. Dexter's server also stores requests, and deleting the list does not remove them. <button type="button" className="link" disabled={busy} onClick={forget}>Delete history</button></p>
+          </section>
+        )}
         {(server === "waking" || error.includes("today's requests")) && <Saved />}
       </main>
 

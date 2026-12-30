@@ -73,6 +73,12 @@ input::placeholder { color: #5a7090; }
 .link { border: 0; background: none; padding: 0; min-height: 44px; color: var(--ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 [role="alert"] { border-left: 8px solid var(--red); padding-left: 12px; }
 
+.past { margin-top: 32px; }
+.past h2 { font-size: 24px; }
+.past ul { list-style: none; padding: 0; }
+.past li .link { text-align: left; overflow-wrap: anywhere; }
+.past [aria-current] { font-weight: 700; text-decoration: none; }
+
 details { margin-top: 24px; }
 summary { min-height: 44px; cursor: pointer; font-weight: 600; }
 .saved { display: grid; gap: 16px; padding-top: 12px; }
