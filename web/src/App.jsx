@@ -270,10 +270,11 @@ export default function App() {
           <nav aria-label="Main">
             <a href="https://rishabhv.com">Rishabh Verma</a>
             <a href="https://labs.rishabhv.com">Labs</a>
+            <a href="https://github.com/rishabh8cs/dexter">Code</a>
           </nav>
           <div className="lead">
             <div>
-              <h1>Dexter</h1>
+              <h1>Level 2: Dexter</h1>
               <p>Ask for a data rule in plain English. Dexter writes the SQL, shows a sample and releases the file after you approve. All data here is made up.</p>
             </div>
             <Scene busy={busy} />
