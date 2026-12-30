@@ -41,6 +41,7 @@ class App:
     def __init__(self, monkeypatch):
         self.calls, self.thread_id, self.sql, self.fail_export = [], None, "SELECT txn_id FROM input", False
         self.pool = Pool()
+        self.hit, self.saved = None, []    # what the cache returns, and what gets saved
 
         async def call(name, **args):
             self.calls.append((name, args))
@@ -48,7 +49,8 @@ class App:
             if name == "export_rule" and self.fail_export:
                 self.fail_export = False
                 raise RuntimeError("tool process died")
-            return {"search_specs": {"hits": []}, "validate_rule": {"errors": []},
+            errors = ["bad rule"] if args.get("sql") == "BAD" else []
+            return {"search_specs": {"hits": []}, "validate_rule": {"errors": errors},
                     "preview_rule": {"rows": [], "total": 1}, "export_rule": {"rows": [{"txn_id": "T1"}]}}[name]
 
         async def write_rule(prompt):
@@ -58,6 +60,15 @@ class App:
             kind = "refuse" if prompt[-1][1] == "delete all rows" else "data"
             return schema(kind=kind, reply="" if kind == "data" else "No"), "main"
 
+        def lookup(request):
+            if isinstance(self.hit, Exception):
+                raise self.hit
+            return self.hit
+
+        monkeypatch.setattr(g, "lookup", lookup)
+        monkeypatch.setattr(g, "save", lambda request, rule, specs: self.saved.append(request))
+        monkeypatch.setattr(g, "forget", self.saved.remove)
+        monkeypatch.setattr(g, "CAN_SAVE", False)
         monkeypatch.setattr(g, "call", call)
         monkeypatch.setattr(g, "write_rule", write_rule)
         monkeypatch.setattr(chat, "structured", structured)

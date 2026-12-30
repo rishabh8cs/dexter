@@ -18,17 +18,19 @@ def chunks():
                 yield part.splitlines()[0].strip(), part.strip()
 
 def ingest():
+    from dexter.cache import clear      # here, not at the top, because cache.py imports this file
     docs = list(chunks())
     if not docs:
         sys.exit("No specs found. Run this from ~/dexter.")
     vectors = emb.embed_documents([body for _, body in docs])
-    with connect() as db:
+    with connect() as db, db.transaction():     # all of it happens, or none of it
         db.execute("CREATE EXTENSION IF NOT EXISTS vector")
         db.execute("DROP TABLE IF EXISTS docs")
         db.execute("CREATE TABLE docs (id serial PRIMARY KEY, title text, body text, embedding vector(768))")
         for (title, body), v in zip(docs, vectors):
             db.execute("INSERT INTO docs (title, body, embedding) VALUES (%s, %s, %s::vector)",
                        (title, body, str(v)))
+        clear(db)
     print(f"stored {len(docs)} chunks")
 
 def search(query: str, k: int = 3) -> list[dict]:

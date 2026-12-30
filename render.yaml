@@ -14,6 +14,10 @@ services:
         value: duckdb
       - key: ALLOWED_ORIGINS
         value: https://labs.rishabhv.com
+      - key: CACHE_SAVE        # Labs only reads the cache. Rules are seeded from the Mac
+        value: "0"
+      - key: CACHE_LIMIT       # measured with bge-base-en-v1.5
+        value: "0.84"
       - key: DAILY_REQUESTS
         value: "100"
       - key: MAIN_MODEL

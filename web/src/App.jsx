@@ -80,8 +80,8 @@ function Steps({ turn }) {
     failed: ["skip", "Nothing to approve"],
   }[status] || ["skip", status];
   const steps = [
-    ["done", "Specs read", sources.join(", ") || "none"],
-    ["done", "Rule written", `${model === "fallback" ? "Backup model" : "Main model"}, ${tries}`],
+    ["done", "Specs read", sources.join(", ") || (model === "cache" ? "Not needed" : "none")],
+    ["done", "Rule written", model === "cache" ? "Reused rule" : `${model === "fallback" ? "Backup model" : "Main model"}, ${tries}`],
     failed ? ["stop", "Check failed", errors?.join(" ")] : ["done", "Check passed", "Read-only SQL"],
     failed ? ["skip", "Preview", "Not run"] : ["done", "Preview", `${count(total)} found`],
     [call[0], "Your call", call[1]],
@@ -255,6 +255,7 @@ export default function App() {
               <article key={i} ref={last && !pending ? latest : null}>
                 <h2>{t.ask}</h2>
                 <Steps turn={i !== rule && t.status === "waiting_for_approval" ? { ...t, status: "not decided" } : t} />
+                {t.reused_from && <p>Reused from: {t.reused_from}</p>}
                 <div className="rule">
                   {t.rule?.explanation && <p>{t.rule.explanation}</p>}
                   <pre><code>{t.rule?.sql}</code></pre>

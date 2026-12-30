@@ -23,6 +23,7 @@ async def lifespan(app):
         async with pool.connection() as db:
             await db.execute("CREATE TABLE IF NOT EXISTS audit (id serial PRIMARY KEY, at timestamptz DEFAULT now(), "
                              "thread_id text, request text, rule jsonb, model text, attempts int, status text)")
+            await db.execute("ALTER TABLE audit ADD COLUMN IF NOT EXISTS reused_from text")
             await db.execute("CREATE TABLE IF NOT EXISTS usage (day date PRIMARY KEY, n int NOT NULL)")
         app.state.pool, app.state.graph = pool, build(saver)
         yield
@@ -91,7 +92,8 @@ def view(thread_id, s):
     return {"thread_id": thread_id, "kind": "rule", "status": "waiting_for_approval" if waiting else s["status"],
             "rule": s.get("rule"), "errors": s.get("errors"), "rows": s.get("rows"), "model": s.get("model"),
             "total": s.get("total", 0), "file": s.get("file", []),
-            "attempts": s.get("attempts"), "sources": [h["title"] for h in s.get("specs", [])]}
+            "attempts": s.get("attempts"), "sources": [h["title"] for h in s.get("specs", [])],
+            "reused_from": s.get("reused_from")}
 
 @app.get("/api/health")
 async def health():
@@ -144,8 +146,9 @@ async def decision(body: Decision):
             raise HTTPException(503, "Dexter could not finish that. Try the same button again.")
         try:
             async with app.state.pool.connection() as db:
-                await db.execute("INSERT INTO audit (thread_id, request, rule, model, attempts, status) VALUES (%s,%s,%s,%s,%s,%s)",
-                                 (body.thread_id, s["request"], json.dumps(s["rule"]), s["model"], s["attempts"], s["status"]))
+                await db.execute("INSERT INTO audit (thread_id, request, rule, model, attempts, status, reused_from) "
+                                 "VALUES (%s,%s,%s,%s,%s,%s,%s)",
+                                 (body.thread_id, s["request"], json.dumps(s["rule"]), s["model"], s["attempts"], s["status"], s.get("reused_from")))
         except Exception as e:             # the decision already happened, so still hand over the result
             print("audit failed:", repr(e), body.thread_id, s["status"], json.dumps(s["rule"]))
     return view(body.thread_id, s)
