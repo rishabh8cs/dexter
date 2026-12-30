@@ -1,7 +1,7 @@
 import pytest
 from dexter.validator import validate
 
-@pytest.mark.parametrize("sql", [
+GOOD = [
     # Original tests
     "SELECT * FROM input WHERE status <> 'REVERSED' AND amount > 0",
     "SELECT txn_id, UPPER(currency) AS currency FROM input",
@@ -83,13 +83,18 @@ from dexter.validator import validate
     "SELECT txn_id, SUM(amount) OVER (PARTITION BY account_id) AS total_amount FROM input",
     "SELECT txn_id, LAG(amount) OVER (PARTITION BY account_id ORDER BY txn_date) AS prev_amount FROM input",
 
+    "WITH a AS (SELECT * FROM input), b AS (SELECT * FROM a) SELECT * FROM b",
+    "SELECT * FROM (WITH s AS (SELECT * FROM input) SELECT * FROM s) t",
+
     # Case, whitespace and false positives
     "select * from input",
     "SELECT   *   FROM   input",
     "SELECT 'DROP TABLE input' AS message FROM input",
     "SELECT * FROM input /* DROP TABLE input */",
     "SELECT * FROM input /* DELETE FROM input */",
-])
+]
+
+@pytest.mark.parametrize("sql", GOOD)
 def test_good(sql):
     assert validate(sql) == []
 
@@ -189,6 +194,12 @@ def test_good(sql):
     # "SELECT SUM(client_name) FROM input",
     "WITH input AS (SELECT * FROM salaries) SELECT * FROM input",
     "WITH RECURSIVE x AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM x) SELECT x.n FROM x WHERE EXISTS (SELECT 1 FROM input)",
+    # A name used before WITH defines it is a real table, which DuckDB would read as a file or URL
+    "WITH a AS (SELECT * FROM `x.csv`), `x.csv` AS (SELECT * FROM input) SELECT * FROM a",
+    "WITH a AS (SELECT * FROM `http://127.0.0.1/admin?x=.csv`), `http://127.0.0.1/admin?x=.csv` AS (SELECT * FROM input) SELECT * FROM a",
+    "WITH a AS (SELECT * FROM duckdb_tables), duckdb_tables AS (SELECT * FROM input) SELECT * FROM a",
+    "WITH x AS (SELECT * FROM x) SELECT * FROM input, x",
+    "SELECT * FROM input WHERE txn_id IN (WITH s AS (SELECT * FROM pg_settings), pg_settings AS (SELECT * FROM input) SELECT txn_id FROM s)",
 ])
 def test_bad(sql):
     assert validate(sql) != []

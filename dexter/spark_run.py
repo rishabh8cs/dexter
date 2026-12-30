@@ -23,8 +23,11 @@ def check_rule(sql: str) -> list[str]:
         return [f"Spark rejected the rule: {str(e).splitlines()[0][:200]}"]
     return []
 
-def run_rule(sql: str) -> list[dict]:
-    rows = spark().sql(sql).limit(20).collect()
+def count_rows(sql: str) -> int:
+    return spark().sql(sql).count()
+
+def run_rule(sql: str, limit: int = 20) -> list[dict]:
+    rows = spark().sql(sql).limit(limit).collect()
     return [{k: str(v) for k, v in r.asDict().items()} for r in rows]
 
 rules = {

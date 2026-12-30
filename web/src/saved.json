@@ -1,0 +1,46 @@
+{
+  "ask": "Show all refunds",
+  "rule": {
+    "explanation": "Shows all refund transactions as positive amounts after cleaning",
+    "sql": "SELECT txn_id, account_id, -amount AS refund_amount, upper(currency) AS currency, txn_date, status, country, client_name, merchant, category FROM input WHERE status != 'REVERSED' AND amount < 0 AND country IS NOT NULL"
+  },
+  "rows": [
+    {
+      "txn_id": "T2",
+      "account_id": "A2",
+      "refund_amount": "40.0",
+      "currency": "USD",
+      "txn_date": "2026-12-01",
+      "status": "POSTED",
+      "country": "US",
+      "client_name": "Zephyra Software",
+      "merchant": "Deskwell Supplies",
+      "category": "Office"
+    },
+    {
+      "txn_id": "T9",
+      "account_id": "A5",
+      "refund_amount": "49.99",
+      "currency": "USD",
+      "txn_date": "2026-12-05",
+      "status": "POSTED",
+      "country": "US",
+      "client_name": "Zephyra Software",
+      "merchant": "Notely App",
+      "category": "Software"
+    },
+    {
+      "txn_id": "T15",
+      "account_id": "A7",
+      "refund_amount": "120.0",
+      "currency": "USD",
+      "txn_date": "2026-12-07",
+      "status": "POSTED",
+      "country": "US",
+      "client_name": "Tarnwood Systems",
+      "merchant": "Cloudhop Airlines",
+      "category": "Travel"
+    }
+  ],
+  "total": 3
+}

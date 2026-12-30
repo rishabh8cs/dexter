@@ -1,6 +1,8 @@
 import sqlglot
 from sqlglot import exp
+from sqlglot.dialects.spark import Spark
 from sqlglot.optimizer.qualify import qualify
+from sqlglot.optimizer.scope import Scope, traverse_scope
 
 COLUMNS = {"txn_id": "string", "account_id": "string", "amount": "double",
            "currency": "string", "txn_date": "date", "status": "string", "country": "string",
@@ -20,18 +22,32 @@ ALLOWED = {
     "COUNT", "SUM", "AVG", "MIN", "MAX", "ROW_NUMBER", "RANK", "DENSE_RANK", "LAG", "LEAD",
 }
 
+class SparkSQL(Spark):
+    """sqlglot reads 'O''Brien' as two strings joined together (OBrien). The engine reads one quote."""
+    class Tokenizer(Spark.Tokenizer):
+        STRING_ESCAPES = ["\\", "'"]
+
+def real_tables(tree) -> set[tuple[str, str, str]]:
+    """Every name the rule reads that is not an earlier WITH name. An engine looks these up outside the query,
+    and DuckDB treats an unknown one as a file or URL. So a name used before WITH defines it counts here."""
+    from_with = {id(node) for scope in traverse_scope(tree)
+                 for node, source in scope.selected_sources.values() if isinstance(source, Scope)}
+    return {(t.catalog, t.db, t.name) for t in tree.find_all(exp.Table) if id(t) not in from_with}
+
 def validate(sql: str) -> list[str]:
     """Returns a list of problems. An empty list means the rule is safe, but Spark may still reject it."""
     try:
-        statements = [s for s in sqlglot.parse(sql, read="spark") if s]
+        statements = [s for s in sqlglot.parse(sql, read=SparkSQL) if s]
     except sqlglot.errors.SqlglotError as e:
         return [f"Not valid Spark SQL: {str(e)[:150]}"]
     if len(statements) != 1 or not isinstance(statements[0], exp.Select):
         return ["Exactly one SELECT statement is allowed."]
     tree, errors = statements[0], []
-    ctes = {("", c.alias) for c in tree.ctes}   # names made by WITH at the start of this query
-    tables = {(t.db, t.name) for t in tree.find_all(exp.Table)} - ctes
-    if tables != {("", "input")}:          # t.db catches Spark's csv.`/some/file` trick
+    try:
+        tables = real_tables(tree)
+    except sqlglot.errors.SqlglotError:
+        tables = None
+    if tables != {("", "", "input")}:      # db catches Spark's csv.`/some/file` trick
         errors.append("Read only from the view `input`.")
     if tree.find(exp.Join) or tree.find(exp.Lateral):
         errors.append("Joins are not allowed.")

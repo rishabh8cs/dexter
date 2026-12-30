@@ -32,7 +32,11 @@ def ingest():
     print(f"stored {len(docs)} chunks")
 
 def search(query: str, k: int = 3) -> list[dict]:
-    v = str(emb.embed_query(query))
+    try:
+        v = str(emb.embed_query(query))
+    except Exception as e:     # the specs are tiny, so send all of them rather than fail
+        print("embeddings failed:", type(e).__name__)
+        return [{"title": t, "body": b, "score": 0.0} for t, b in chunks()]
     with connect() as db:
         rows = db.execute(
             "SELECT title, body, 1 - (embedding <=> %s::vector) FROM docs "

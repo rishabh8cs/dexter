@@ -34,27 +34,34 @@ breaker, budget = Breaker(), Budget()
 
 def main_model():
     return ChatOpenAI(model=os.environ["MAIN_MODEL"], base_url=os.environ["MAIN_URL"],
-                      api_key=os.environ["GROQ_API_KEY"], timeout=60, max_retries=1)
+                      api_key=os.environ["GROQ_API_KEY"], timeout=60, max_retries=1,
+                      temperature=0)   # at the default, the model once misspelled 'REVERSED' in a rule
 
 def fallback_model():
     return ChatOpenAI(model=os.environ["FALLBACK_MODEL"], base_url=os.environ["FALLBACK_URL"],
-                      api_key=os.environ["FALLBACK_KEY"], timeout=180, temperature=0)
+                      api_key=os.environ["FALLBACK_KEY"], timeout=180, temperature=0,
+                      extra_body={"max_tokens": 1024})   # Workers AI cuts answers at 256 tokens otherwise
 
-async def ask(model, prompt) -> Rule:
-    out = await model.with_structured_output(Rule, include_raw=True).ainvoke(prompt)
+async def ask(model, prompt, schema, method="json_schema"):
+    out = await model.with_structured_output(schema, method=method, include_raw=True).ainvoke(prompt)
     budget.add(out["raw"])
     if out["parsed"] is None:
-        raise ValueError(f"Model did not return a valid Rule: {out['parsing_error']}")
+        raise ValueError(f"Model did not return a valid {schema.__name__}: {out['parsing_error']}")
     return out["parsed"]
 
-async def write_rule(prompt: str) -> tuple[Rule, str]:
+async def structured(prompt, schema):
+    """Main model first, backup if it fails. Returns the filled form and which model filled it."""
     budget.check()
     if not breaker.is_open():
         try:
-            rule = await ask(main_model(), prompt)
+            answer = await ask(main_model(), prompt, schema)
             breaker.record(True)
-            return rule, "main"
+            return answer, "main"
         except Exception as e:
             breaker.record(False)
             print("main model failed:", type(e).__name__)
-    return await ask(fallback_model(), prompt), "fallback"
+    method = os.getenv("FALLBACK_METHOD", "json_schema")   # Workers AI needs function_calling
+    return await ask(fallback_model(), prompt, schema, method), "fallback"
+
+async def write_rule(prompt: str) -> tuple[Rule, str]:
+    return await structured(prompt, Rule)

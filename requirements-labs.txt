@@ -1,0 +1,11 @@
+# The hosted demo on Render: no Spark, Chroma or test tools. Keep shared versions equal to requirements.txt.
+fastapi==0.169.1
+uvicorn==0.58.0
+langgraph==1.3.6
+langgraph-checkpoint-postgres==3.3.0
+langchain-openai==1.8.11
+psycopg[binary]==3.3.11
+psycopg-pool==3.3.4
+mcp==1.30.0
+sqlglot==30.41.0
+duckdb==2.0.1

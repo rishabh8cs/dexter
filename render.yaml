@@ -1,0 +1,40 @@
+# Render reads this as a Blueprint. Values marked sync: false are typed into the dashboard, never stored here.
+services:
+  - type: web
+    name: dexter
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements-labs.txt
+    startCommand: uvicorn dexter.api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: PREVIEW_ENGINE
+        value: duckdb
+      - key: ALLOWED_ORIGINS
+        value: https://labs.rishabhv.com
+      - key: DAILY_REQUESTS
+        value: "100"
+      - key: MAIN_MODEL
+        value: openai/gpt-oss-120b
+      - key: MAIN_URL
+        value: https://api.groq.com/openai/v1
+      - key: FALLBACK_MODEL
+        value: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+      - key: FALLBACK_METHOD
+        value: function_calling
+      - key: EMBED_MODEL
+        value: "@cf/baai/bge-base-en-v1.5"
+      - key: DATABASE_URL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: FALLBACK_URL
+        sync: false
+      - key: FALLBACK_KEY
+        sync: false
+      - key: EMBED_URL
+        sync: false
+      - key: EMBED_KEY
+        sync: false

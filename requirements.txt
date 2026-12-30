@@ -10,3 +10,4 @@ sqlglot==30.41.0
 pyspark==4.3.0
 chromadb==1.5.9
 pytest==9.2.0
+duckdb==2.0.1
