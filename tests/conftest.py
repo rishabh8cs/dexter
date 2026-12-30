@@ -1,9 +1,15 @@
 """A real API and graph, with the models, the tool process and the database replaced."""
 import asyncio
+import os
 from contextlib import asynccontextmanager
 
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
+
+# Dummy settings, so the tests run without a .env file. Nothing here is ever called.
+for name in ("DATABASE_URL", "MAIN_URL", "MAIN_MODEL", "GROQ_API_KEY", "FALLBACK_URL", "FALLBACK_MODEL", "FALLBACK_KEY",
+             "EMBED_URL", "EMBED_MODEL", "EMBED_KEY"):
+    os.environ.setdefault(name, "http://localhost:9/unused")
 
 from dexter import api, chat
 from dexter import graph as g

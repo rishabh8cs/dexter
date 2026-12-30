@@ -21,5 +21,5 @@ Diagrams: [docs/architecture.drawio](docs/architecture.drawio)
 - `dexter/`: FastAPI app, agent graph, validator and MCP server
 - `web/`: React page
 - `data/`: made-up transactions and specs
-- `tests/`: `pip install -r requirements.txt`, then `python -m pytest tests`
+- `tests/`: `pip install -r requirements.txt`, then `python -m pytest tests` (the PySpark tests need Java)
 - `render.yaml`: settings for the hosted version
